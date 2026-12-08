@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Splitter for Gemini Notebook</title>
+  <style>
+    :root {
+      --bg: #d6d4d0;
+      --surface: #f4f3f1;
+      --surface-2: #e6e4e1;
+      --border: #c3bfba;
+      --text: #1f2125;
+      --muted: #565a61;
+      --primary: #bc4519;
+      --primary-hover: #9c3812;
+      --accent: #a9590f;
+      --ok: #bc4519;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background: radial-gradient(circle at top right, #e2c6b3 0%, var(--bg) 50%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    header {
+      margin-bottom: 24px;
+    }
+    .header-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .lang-switch {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .lang-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      cursor: pointer;
+    }
+    .lang-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(228, 87, 42, 0.10);
+      color: var(--primary-hover);
+      border: 1px solid rgba(228, 87, 42, 0.35);
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 28px rgba(25, 27, 31, 0.14);
+    }
+    .dropzone {
+      border: 2px dashed #a8a39d;
+      border-radius: 12px;
+      padding: 34px 20px;
+      text-align: center;
+      transition: all 0.18s ease;
+      background: #ecebe8;
+      cursor: pointer;
+    }
+    .dropzone.dragover {
+      border-color: var(--accent);
+      background: rgba(228, 87, 42, 0.06);
+      transform: scale(1.005);
+    }
+    .drop-icon {
+      font-size: 36px;
+      margin-bottom: 8px;
+    }
+    .drop-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    .drop-sub {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+    }
+    button, .btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover:not(:disabled) { background: #d9d6d2; }
+    .btn-ok { background: var(--ok); color: #fff; }
+    .btn-ok:hover:not(:disabled) { background: var(--primary-hover); color: #fff; }
+
+    .selected-file {
+      margin-top: 14px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-radius: 10px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 14px;
+    }
+    .selected-file.visible { display: flex; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    label.field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #3a3d44;
+    }
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .chips {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      padding: 4px 10px;
+      font-size: 12px;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip.active, .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .toggles {
+      display: grid;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .toggle-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .toggle-item input {
+      margin-top: 3px;
+      accent-color: var(--primary);
+      width: 16px;
+      height: 16px;
+    }
+    .path-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .path-row input { flex: 1; }
+
+    .progress-wrap {
+      display: none;
+    }
+    .progress-wrap.visible {
+      display: block;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transition: width 0.2s ease;
+    }
+    .status-text {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .results-wrap {
+      display: none;
+    }
+    .results-wrap.visible {
+      display: block;
+    }
+    .alert {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin-bottom: 12px;
+    }
+    .alert-warn {
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #92400e;
+    }
+    .alert-err {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #b91c1c;
+    }
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .tag-ok {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(228, 87, 42, 0.12);
+      color: #b13f17;
+    }
+    .tag-warn {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(239, 68, 68, 0.18);
+      color: #b91c1c;
+    }
+    .formats-note {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <div class="badge-row">
+          <span class="pill" data-i18n="pillCompatible">Gemini Notebook（旧 NotebookLM）対応</span>
+          <span class="pill" data-i18n="pillLimits">200MB / 50万語 上限対応</span>
+          <span class="pill" data-i18n="pillLocal">完全ローカル処理</span>
+        </div>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" data-lang="ja">日本語</button>
+          <button type="button" class="lang-btn" data-lang="en">EN</button>
+        </div>
+      </div>
+      <h1 data-i18n="title">Splitter for Gemini Notebook</h1>
+      <p class="subtitle" data-i18n="subtitle">
+        200MBを超えるPDF・テキスト・Word・EPUB・音声・動画を、Gemini Notebookにそのままアップロードできる有効なソースファイル群に自動分割します。
+      </p>
+    </header>
+
+    <section class="card">
+      <div id="dropzone" class="dropzone">
+        <div class="drop-icon">📄</div>
+        <div class="drop-title" data-i18n="dropTitle">ここにファイルをドラッグ＆ドロップ</div>
+        <div class="drop-sub" data-i18n="dropSub">または下のボタンからファイルを選択（数GBのファイルは「Macから選択」が高速です）</div>
+        <div class="btn-row">
+          <button type="button" id="pickLocalBtn" class="btn-primary" data-i18n="pickLocalBtn">Macからファイルを選択（高速・コピーなし）</button>
+          <button type="button" id="pickBrowserBtn" class="btn-secondary" data-i18n="pickBrowserBtn">ファイルを選択</button>
+        </div>
+        <input id="fileInput" type="file" hidden />
+      </div>
+
+      <div id="selectedFileBox" class="selected-file">
+        <div>
+          <strong id="selectedName"></strong>
+          <span id="selectedMeta" style="color: var(--muted); margin-left: 8px;"></span>
+        </div>
+        <button type="button" id="startBtn" class="btn-ok" data-i18n="startBtn">分割を実行する</button>
+      </div>
+
+      <p class="formats-note" id="formatsNote" data-i18n-html="formatsNote">
+        対応形式: <strong>PDF</strong> (.pdf) / <strong>テキスト</strong> (.txt, .md, .csv, .tsv, .json, .log 等) / <strong>文書</strong> (.docx, .epub) / <strong>音声・動画</strong> (.mp3, .m4a, .wav, .mp4, .mov)
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="grid-2">
+        <div>
+          <label class="field-label" for="maxMb" data-i18n="maxMbLabel">1ファイルあたりの上限サイズ (MB)</label>
+          <input id="maxMb" type="number" min="5" max="195" step="1" value="180" />
+          <div class="chips">
+            <span class="chip" data-mb="100">100 MB</span>
+            <span class="chip" data-mb="150">150 MB</span>
+            <span class="chip active" data-mb="180" data-i18n="chip180">180 MB (推奨)</span>
+            <span class="chip" data-mb="195">195 MB</span>
+          </div>
+          <div class="hint" data-i18n="maxMbHint">Gemini Notebookの上限は200MBです。余裕を持って180MB推奨。</div>
+        </div>
+
+        <div>
+          <label class="field-label" for="outputParent" data-i18n="outputParentLabel">出力先フォルダ</label>
+          <div class="path-row">
+            <input id="outputParent" type="text" data-i18n-placeholder="outputParentPlaceholder" placeholder="未指定（デスクトップに新規フォルダを作成）" />
+            <button type="button" id="pickFolderBtn" class="btn-secondary" data-i18n="changeBtn">選択</button>
+          </div>
+          <div class="hint" data-i18n="outputParentHint">選んだフォルダの中に「ファイル名_日時」の新規フォルダを作って保存します。未指定ならデスクトップに作成します。</div>
+        </div>
+      </div>
+
+      <div class="toggles">
+        <label class="toggle-item">
+          <input id="enforceWordLimit" type="checkbox" checked />
+          <span>
+            <strong data-i18n="wordLimitTitle">Gemini Notebookの「1ソース50万語」上限も自動回避する（推奨）</strong><br />
+            <span style="color: var(--muted); font-size: 12px;" data-i18n="wordLimitDesc">200MB未満でも単語数が45万語を超えるテキスト/PDFを自動分割し、取り込み失敗を防ぎます。</span>
+          </span>
+        </label>
+        <label class="toggle-item">
+          <input id="convertForNlm" type="checkbox" checked />
+          <span>
+            <strong data-i18n="convertTitle">Gemini Notebook対応形式へ自動変換する（推奨）</strong><br />
+            <span style="color: var(--muted); font-size: 12px;" data-i18n="convertDesc">.csv / .json / .log → .txt、.docx / .epub → .md、動画(.mp4等) → .m4a音声 に変換して分割します。</span>
+          </span>
+        </label>
+        <label class="toggle-item">
+          <input id="preserveCsvHeader" type="checkbox" checked />
+          <span>
+            <strong data-i18n="csvHeaderTitle">CSV/TSVの先頭ヘッダ行をすべての分割ファイルに含める</strong>
+          </span>
+        </label>
+        <label class="toggle-item">
+          <input id="addPartHeader" type="checkbox" checked />
+          <span>
+            <strong data-i18n="partHeaderTitle">分割テキストの先頭に「Part番号・元ファイル名」メモを追記する</strong>
+          </span>
+        </label>
+        <label class="toggle-item">
+          <input id="autoOpenFinder" type="checkbox" />
+          <span>
+            <strong data-i18n="autoOpenFinderTitle">完了したら出力フォルダを Finder で開く</strong>
+          </span>
+        </label>
+        <label class="toggle-item">
+          <input id="autoOpenNlm" type="checkbox" />
+          <span>
+            <strong data-i18n="autoOpenNlmTitle">完了したらブラウザで Gemini Notebook を開く</strong><br />
+            <span style="color: var(--muted); font-size: 12px;" data-i18n="autoOpenNlmDesc">Finder から分割ファイルを Gemini Notebook の画面へドラッグするだけで追加できます（ファイルが自動送信されることはありません）。</span>
+          </span>
+        </label>
+      </div>
+    </section>
+
+    <section id="progressCard" class="card progress-wrap">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <strong data-i18n="processing">処理中...</strong>
+        <span id="progressPct" style="color: var(--accent); font-weight:700;">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div id="progressFill" class="progress-bar-fill"></div>
+      </div>
+      <div id="progressMsg" class="status-text" data-i18n="preparing">準備しています...</div>
+    </section>
+
+    <section id="errorBox" class="alert alert-err" style="display:none;"></section>
+
+    <section id="resultsCard" class="card results-wrap">
+      <div class="summary-bar">
+        <div>
+          <h2 style="margin:0 0 4px; font-size:18px;" data-i18n="doneHeading">分割完了 🎉</h2>
+          <div id="resultSummary" class="status-text"></div>
+        </div>
+        <div class="btn-row">
+          <button type="button" id="openFinderBtn" class="btn-primary" data-i18n="openFinderBtn">Finderで開く</button>
+          <button type="button" id="openNlmBtn" class="btn-secondary" data-i18n="openNlmBtn">Gemini Notebook を開く</button>
+          <a id="downloadZipBtn" class="btn btn-secondary" href="#" data-i18n="downloadZipBtn">ZIPで一括保存</a>
+        </div>
+      </div>
+
+      <div id="warningsBox"></div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th data-i18n="thFile">ソースファイル名</th>
+              <th data-i18n="thSize">サイズ</th>
+              <th data-i18n="thDetail">範囲・内容</th>
+              <th data-i18n="thWords">推定語数</th>
+              <th data-i18n="thSave">保存</th>
+            </tr>
+          </thead>
+          <tbody id="partsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const I18N = {
+      ja: {
+        pageTitle: 'Splitter for Gemini Notebook',
+        pillCompatible: 'Gemini Notebook（旧 NotebookLM）対応',
+        pillLimits: '200MB / 50万語 上限対応',
+        pillLocal: '完全ローカル処理',
+        title: 'Splitter for Gemini Notebook',
+        subtitle: '200MBを超えるPDF・テキスト・Word・EPUB・音声・動画を、Gemini Notebookにそのままアップロードできる有効なソースファイル群に自動分割します。',
+        dropTitle: 'ここにファイルをドラッグ＆ドロップ',
+        dropSub: 'または下のボタンからファイルを選択（数GBのファイルは「Macから選択」が高速です）',
+        pickLocalBtn: 'Macからファイルを選択（高速・コピーなし）',
+        pickBrowserBtn: '別の方法で選択',
+        startBtn: '分割を実行する',
+        formatsNote: '対応形式: <strong>PDF</strong> (.pdf) / <strong>テキスト</strong> (.txt, .md, .csv, .tsv, .json, .log 等) / <strong>文書</strong> (.docx, .epub) / <strong>音声・動画</strong> (.mp3, .m4a, .wav, .mp4, .mov)',
+        maxMbLabel: '1ファイルあたりの上限サイズ (MB)',
+        chip180: '180 MB (推奨)',
+        maxMbHint: 'Gemini Notebookの上限は200MBです。余裕を持って180MB推奨。',
+        outputParentLabel: '出力先フォルダ',
+        changeBtn: '選択',
+        outputParentPlaceholder: '未指定（デスクトップに新規フォルダを作成）',
+        outputParentHint: '選んだフォルダの中に「ファイル名_日時」の新規フォルダを作って保存します。未指定ならデスクトップに作成します。',
+        wordLimitTitle: 'Gemini Notebookの「1ソース50万語」上限も自動回避する（推奨）',
+        wordLimitDesc: '200MB未満でも単語数が45万語を超えるテキスト/PDFを自動分割し、取り込み失敗を防ぎます。',
+        convertTitle: 'Gemini Notebook対応形式へ自動変換する（推奨）',
+        convertDesc: '.csv / .json / .log → .txt、.docx / .epub → .md、動画(.mp4等) → .m4a音声 に変換して分割します。',
+        csvHeaderTitle: 'CSV/TSVの先頭ヘッダ行をすべての分割ファイルに含める',
+        partHeaderTitle: '分割テキストの先頭に「Part番号・元ファイル名」メモを追記する',
+        processing: '処理中...',
+        preparing: '準備しています...',
+        doneHeading: '分割完了 🎉',
+        openFinderBtn: 'Finderで開く',
+        openNlmBtn: 'Gemini Notebook を開く',
+        autoOpenFinderTitle: '完了したら出力フォルダを Finder で開く',
+        autoOpenNlmTitle: '完了したらブラウザで Gemini Notebook を開く',
+        autoOpenNlmDesc: 'Finder から分割ファイルを Gemini Notebook の画面へドラッグするだけで追加できます（ファイルが自動送信されることはありません）。',
+        downloadZipBtn: 'ZIPで一括保存',
+        thFile: 'ソースファイル名',
+        thSize: 'サイズ',
+        thDetail: '範囲・内容',
+        thWords: '推定語数',
+        thSave: '保存',
+        localDirectTag: 'ローカル直接参照',
+        starting: '処理を開始しています...',
+        startFail: '開始に失敗しました',
+        uploadingFmt: (a, b) => `ローカルサーバーへ転送中... (${a} / ${b})`,
+        uploadFail: 'アップロード失敗',
+        parseFail: 'サーバー応答の解析に失敗しました',
+        netErr: '通信エラーが発生しました',
+        splitting: '分割中...',
+        completedMsg: '完了しました',
+        splitErr: '分割中にエラーが発生しました',
+        pollErr: (m) => '状態確認に失敗しました: ' + m,
+        pickErr: (m) => 'ファイル選択ダイアログを開けませんでした: ' + m,
+        summaryFmt: (name, mb, cat, count) => `${name} (${mb} MB · ${cat}) → ${count} 個のGemini Notebookソースを生成しました`,
+        wordsUnit: ' 語',
+        saveBtn: '保存',
+        okTag: 'OK',
+        overTag: '超過',
+      },
+      en: {
+        pageTitle: 'Splitter for Gemini Notebook',
+        pillCompatible: 'For Gemini Notebook (formerly NotebookLM)',
+        pillLimits: '200MB / 500k Words Safe',
+        pillLocal: '100% Local Processing',
+        title: 'Splitter for Gemini Notebook',
+        subtitle: 'Automatically split oversized PDF, text, Word, EPUB, audio, and video files into valid sources under Gemini Notebook limits.',
+        dropTitle: 'Drag & drop a file here',
+        dropSub: 'Or choose a file below ("Choose from Mac" skips copying for multi-GB files)',
+        pickLocalBtn: 'Choose from Mac (Fast · Zero-Copy)',
+        pickBrowserBtn: 'Standard File Picker',
+        startBtn: 'Start Splitting',
+        formatsNote: 'Supported: <strong>PDF</strong> (.pdf) / <strong>Text</strong> (.txt, .md, .csv, .tsv, .json, .log, etc.) / <strong>Docs</strong> (.docx, .epub) / <strong>Audio & Video</strong> (.mp3, .m4a, .wav, .mp4, .mov)',
+        maxMbLabel: 'Max Size per Output File (MB)',
+        chip180: '180 MB (Recommended)',
+        maxMbHint: 'Gemini Notebook caps files at 200 MB. 180 MB leaves a safe margin.',
+        outputParentLabel: 'Output Folder',
+        changeBtn: 'Choose',
+        outputParentPlaceholder: 'Not set (a new folder is created on the Desktop)',
+        outputParentHint: 'A new "filename_datetime" folder is created inside the chosen folder. If not set, it is created on the Desktop.',
+        wordLimitTitle: 'Also enforce Gemini Notebook 500,000-word per-source limit (Recommended)',
+        wordLimitDesc: 'Splits text/PDF files exceeding 450,000 estimated words even if under 200 MB.',
+        convertTitle: 'Convert to Gemini Notebook-compatible formats (Recommended)',
+        convertDesc: 'Converts .csv/.json/.log to .txt, .docx/.epub to .md, and video (.mp4, etc.) to .m4a audio.',
+        csvHeaderTitle: 'Include CSV/TSV header row in every split file',
+        partHeaderTitle: 'Add Part number & source filename note at top of split text files',
+        processing: 'Processing...',
+        preparing: 'Preparing...',
+        doneHeading: 'Split Complete 🎉',
+        openFinderBtn: 'Show in Finder',
+        openNlmBtn: 'Open Gemini Notebook',
+        autoOpenFinderTitle: 'Open the output folder in Finder when done',
+        autoOpenNlmTitle: 'Open Gemini Notebook in your browser when done',
+        autoOpenNlmDesc: 'Then just drag the parts from Finder into Gemini Notebook (nothing is uploaded automatically).',
+        downloadZipBtn: 'Download All (ZIP)',
+        thFile: 'Source Filename',
+        thSize: 'Size',
+        thDetail: 'Range / Detail',
+        thWords: 'Est. Words',
+        thSave: 'Save',
+        localDirectTag: 'Direct Local File',
+        starting: 'Starting job...',
+        startFail: 'Failed to start',
+        uploadingFmt: (a, b) => `Transferring to local engine... (${a} / ${b})`,
+        uploadFail: 'Upload failed',
+        parseFail: 'Failed to parse server response',
+        netErr: 'Network error occurred',
+        splitting: 'Splitting...',
+        completedMsg: 'Completed',
+        splitErr: 'An error occurred during splitting',
+        pollErr: (m) => 'Failed to check job status: ' + m,
+        pickErr: (m) => 'Could not open file picker: ' + m,
+        summaryFmt: (name, mb, cat, count) => `${name} (${mb} MB · ${cat}) → Generated ${count} Gemini Notebook source(s)`,
+        wordsUnit: ' words',
+        saveBtn: 'Save',
+        okTag: 'OK',
+        overTag: 'Over',
+      }
+    };
+
+    let currentLang = localStorage.getItem('nlm_lang') === 'en' ? 'en' : 'ja';
+    function t(key, ...args) {
+      const val = (I18N[currentLang] && I18N[currentLang][key]) ?? I18N.ja[key];
+      return typeof val === 'function' ? val(...args) : val;
+    }
+
+    const state = {
+      mode: null, // 'local' | 'browser'
+      localPath: null,
+      browserFile: null,
+      currentJobId: null,
+      currentOutputDir: null,
+      lastResult: null,
+      pollTimer: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function applyLanguage(lang) {
+      currentLang = lang === 'en' ? 'en' : 'ja';
+      localStorage.setItem('nlm_lang', currentLang);
+      document.documentElement.lang = currentLang;
+      document.title = t('pageTitle');
+
+      document.querySelectorAll('.lang-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.lang === currentLang);
+      });
+      document.querySelectorAll('[data-i18n]').forEach((el) => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+      document.querySelectorAll('[data-i18n-html]').forEach((el) => {
+        el.innerHTML = t(el.dataset.i18nHtml);
+      });
+
+      if (state.mode === 'local' && state.localPath) {
+        const sizeText = $('selectedMeta').dataset.sizeText || '';
+        $('selectedMeta').textContent = `(${sizeText} · ${t('localDirectTag')})`;
+      }
+      if (state.lastResult) {
+        renderResult(state.lastResult);
+      }
+    }
+
+    document.querySelectorAll('.lang-btn').forEach((btn) => {
+      btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
+    });
+
+    // Native macOS WKWebView bridge (falls back to HTTP API in regular browsers)
+    const nativeCallbacks = {};
+    window.__nativeBridgeResolve = (requestId, payload) => {
+      const cb = nativeCallbacks[requestId];
+      if (cb) {
+        delete nativeCallbacks[requestId];
+        cb(payload);
+      }
+    };
+
+    function callNativeBridge(action) {
+      const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.nativeBridge;
+      if (!bridge) return null;
+      return new Promise((resolve) => {
+        const requestId = 'req_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+        nativeCallbacks[requestId] = resolve;
+        bridge.postMessage({ action, requestId });
+      });
+    }
+
+    applyLanguage(currentLang);
+
+    ['autoOpenFinder', 'autoOpenNlm'].forEach((id) => {
+      const key = `nlm_${id}`;
+      $(id).checked = localStorage.getItem(key) === '1';
+      $(id).addEventListener('change', () => {
+        localStorage.setItem(key, $(id).checked ? '1' : '0');
+      });
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.chip').forEach((c) => c.classList.remove('active'));
+        chip.classList.add('active');
+        $('maxMb').value = chip.dataset.mb;
+      });
+    });
+
+    function formatMB(bytes) {
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function selectLocalFile(info) {
+      state.mode = 'local';
+      state.localPath = info.path;
+      state.browserFile = null;
+      const sizeText = formatMB(info.size_bytes);
+      $('selectedName').textContent = info.filename;
+      $('selectedMeta').dataset.sizeText = sizeText;
+      $('selectedMeta').textContent = `(${sizeText} · ${t('localDirectTag')})`;
+      $('selectedFileBox').classList.add('visible');
+      hideError();
+    }
+    window.selectLocalFile = selectLocalFile;
+
+    function selectBrowserFile(file) {
+      state.mode = 'browser';
+      state.browserFile = file;
+      state.localPath = null;
+      $('selectedName').textContent = file.name;
+      $('selectedMeta').textContent = `(${formatMB(file.size)})`;
+      $('selectedFileBox').classList.add('visible');
+      hideError();
+    }
+
+    $('pickLocalBtn').addEventListener('click', async (e) => {
+      e.stopPropagation();
+      $('pickLocalBtn').disabled = true;
+      try {
+        const nativePromise = callNativeBridge('pickFile');
+        const data = nativePromise
+          ? await nativePromise
+          : await (await fetch('/api/pick-file', { method: 'POST' })).json();
+        if (data && !data.cancelled && data.path) {
+          selectLocalFile(data);
+        }
+      } catch (err) {
+        showError(t('pickErr', err.message));
+      } finally {
+        $('pickLocalBtn').disabled = false;
+      }
+    });
+
+    $('pickBrowserBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      $('fileInput').click();
+    });
+
+    $('dropzone').addEventListener('click', () => $('fileInput').click());
+    $('fileInput').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        selectBrowserFile(e.target.files[0]);
+      }
+    });
+
+    // Prevent WKWebView from navigating if a file is dropped outside #dropzone
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      $('dropzone').classList.remove('dragover');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        selectBrowserFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    $('dropzone').addEventListener('dragover', (e) => {
+      e.preventDefault();
+      $('dropzone').classList.add('dragover');
+    });
+    $('dropzone').addEventListener('dragleave', () => {
+      $('dropzone').classList.remove('dragover');
+    });
+    $('dropzone').addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      $('dropzone').classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        selectBrowserFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    $('pickFolderBtn').addEventListener('click', async () => {
+      const nativePromise = callNativeBridge('pickFolder');
+      const data = nativePromise
+        ? await nativePromise
+        : await (await fetch('/api/pick-folder', { method: 'POST' })).json();
+      if (data && !data.cancelled && data.path) {
+        $('outputParent').value = data.path;
+      }
+    });
+
+    function getOptions() {
+      return {
+        max_mb: Number($('maxMb').value) || 180,
+        max_words: 450000,
+        enforce_word_limit: $('enforceWordLimit').checked,
+        convert_for_notebooklm: $('convertForNlm').checked,
+        preserve_csv_header: $('preserveCsvHeader').checked,
+        add_part_header: $('addPartHeader').checked,
+        output_parent: $('outputParent').value.trim(),
+      };
+    }
+
+    function showError(msg) {
+      $('errorBox').textContent = msg;
+      $('errorBox').style.display = 'block';
+    }
+    function hideError() {
+      $('errorBox').style.display = 'none';
+    }
+
+    function setProgress(pct, msg) {
+      $('progressCard').classList.add('visible');
+      const clamped = Math.max(0, Math.min(100, Math.round(pct * 100)));
+      $('progressFill').style.width = clamped + '%';
+      $('progressPct').textContent = clamped + '%';
+      $('progressMsg').textContent = msg;
+    }
+
+    $('startBtn').addEventListener('click', async () => {
+      if (!state.mode) return;
+      hideError();
+      $('resultsCard').classList.remove('visible');
+      $('startBtn').disabled = true;
+      setProgress(0.02, t('starting'));
+
+      const opts = getOptions();
+
+      try {
+        if (state.mode === 'local') {
+          const res = await fetch('/api/split-local', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: state.localPath, ...opts }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || t('startFail'));
+          startPolling(data.job_id);
+        } else {
+          const file = state.browserFile;
+          const job = await uploadFileStreaming(file, opts);
+          startPolling(job.job_id);
+        }
+      } catch (err) {
+        $('startBtn').disabled = false;
+        $('progressCard').classList.remove('visible');
+        showError(err.message);
+      }
+    });
+
+    function uploadFileStreaming(file, opts) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('PUT', '/api/split-upload');
+        xhr.setRequestHeader('X-Filename', encodeURIComponent(file.name));
+        xhr.setRequestHeader('X-Split-Options', encodeURIComponent(JSON.stringify(opts)));
+
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            const ratio = (e.loaded / e.total) * 0.35;
+            setProgress(ratio, t('uploadingFmt', formatMB(e.loaded), formatMB(e.total)));
+          }
+        };
+        xhr.onload = () => {
+          try {
+            const data = JSON.parse(xhr.responseText);
+            if (xhr.status >= 200 && xhr.status < 300) {
+              resolve(data);
+            } else {
+              reject(new Error(data.error || t('uploadFail')));
+            }
+          } catch {
+            reject(new Error(t('parseFail')));
+          }
+        };
+        xhr.onerror = () => reject(new Error(t('netErr')));
+        xhr.send(file);
+      });
+    }
+
+    function startPolling(jobId) {
+      state.currentJobId = jobId;
+      if (state.pollTimer) clearInterval(state.pollTimer);
+      state.pollTimer = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/jobs/${jobId}`);
+          const job = await res.json();
+          if (job.status === 'running' || job.status === 'queued' || job.status === 'uploading') {
+            const scaled = state.mode === 'browser' ? 0.35 + job.progress * 0.65 : job.progress;
+            setProgress(scaled, job.message || t('splitting'));
+          } else if (job.status === 'completed') {
+            clearInterval(state.pollTimer);
+            setProgress(1.0, t('completedMsg'));
+            $('startBtn').disabled = false;
+            state.lastResult = job.result;
+            renderResult(job.result);
+            runAfterSplitActions();
+          } else if (job.status === 'error') {
+            clearInterval(state.pollTimer);
+            $('startBtn').disabled = false;
+            $('progressCard').classList.remove('visible');
+            showError(job.error || t('splitErr'));
+          }
+        } catch (err) {
+          clearInterval(state.pollTimer);
+          $('startBtn').disabled = false;
+          showError(t('pollErr', err.message));
+        }
+      }, 450);
+    }
+
+    function renderResult(result) {
+      state.currentOutputDir = result.output_dir;
+      $('resultsCard').classList.add('visible');
+      $('resultSummary').textContent = t(
+        'summaryFmt',
+        result.original_filename,
+        result.original_size_mb,
+        result.category,
+        result.total_parts
+      );
+
+      $('downloadZipBtn').href = `/api/download-zip/${state.currentJobId}`;
+
+      const warnBox = $('warningsBox');
+      warnBox.innerHTML = '';
+      (result.warnings || []).forEach((w) => {
+        const div = document.createElement('div');
+        div.className = 'alert alert-warn';
+        div.textContent = '⚠️ ' + w;
+        warnBox.appendChild(div);
+      });
+
+      const tbody = $('partsBody');
+      tbody.innerHTML = '';
+      result.parts.forEach((p, idx) => {
+        const tr = document.createElement('tr');
+        const badge = p.under_200mb
+          ? `<span class="tag-ok">${p.size_mb} MB (${t('okTag')})</span>`
+          : `<span class="tag-warn">${p.size_mb} MB (${t('overTag')})</span>`;
+        const wordsText = p.estimated_words > 0 ? p.estimated_words.toLocaleString() + t('wordsUnit') : '-';
+        const dlUrl = `/api/download/${state.currentJobId}/${encodeURIComponent(p.filename)}`;
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td style="font-weight:600; word-break:break-all;">${escapeHtml(p.filename)}</td>
+          <td>${badge}</td>
+          <td style="color:var(--muted);">${escapeHtml(p.detail)}</td>
+          <td style="color:var(--muted);">${wordsText}</td>
+          <td><a class="btn btn-secondary" style="padding:5px 10px; font-size:12px;" href="${dlUrl}">${escapeHtml(t('saveBtn'))}</a></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function openOutputFolder() {
+      if (!state.currentOutputDir) return;
+      await fetch('/api/open-finder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ path: state.currentOutputDir }),
+      });
+    }
+
+    async function openGeminiNotebook() {
+      await fetch('/api/open-notebook', { method: 'POST' });
+    }
+
+    async function runAfterSplitActions() {
+      try {
+        // Gemini Notebook first, then the folder (the browser may still come to the front).
+        if ($('autoOpenNlm').checked) await openGeminiNotebook();
+        if ($('autoOpenFinder').checked) await openOutputFolder();
+      } catch (_) {}
+    }
+
+    $('openFinderBtn').addEventListener('click', openOutputFolder);
+    $('openNlmBtn').addEventListener('click', openGeminiNotebook);
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (m) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+Copyright (C) 2026 jamk9977. All Rights Reserved.
+
+The files in this "assets" directory (including the application icon
+AppIcon.png and any icon files generated from it) are NOT covered by the
+GNU General Public License that applies to the rest of this repository.
+
+You may use them only to build and run unmodified copies of
+"Splitter for Gemini Notebook" as distributed by the copyright holder.
+If you distribute a modified version (a fork) of this software, you must
+replace these files with your own artwork and must not use them, or
+confusingly similar artwork, without prior written permission.
+
+---
+
+このディレクトリ（assets）内のファイル（アプリアイコン AppIcon.png
+およびそこから生成されるアイコンファイルを含む）は、本リポジトリの
+他の部分に適用される GNU General Public License の対象外です。
+
+著作権者が配布する「Splitter for Gemini Notebook」を改変せずに
+ビルド・実行する目的に限り使用できます。改変版（フォーク）を配布する
+場合は、これらのファイルを独自のデザインに差し替える必要があり、
+事前の書面による許可なく、これらのファイルまたは紛らわしく類似した
+デザインを使用することはできません。
