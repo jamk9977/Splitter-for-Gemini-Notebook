@@ -403,7 +403,7 @@
         <div>
           <label class="field-label" for="outputParent" data-i18n="outputParentLabel">出力先フォルダ</label>
           <div class="path-row">
-            <input id="outputParent" type="text" data-i18n-placeholder="outputParentPlaceholder" placeholder="未指定（デスクトップに新規フォルダを作成）" />
+            <input id="outputParent" type="text" data-i18n-placeholder="outputParentPlaceholder" placeholder="未指定（デスクトップ）" />
             <button type="button" id="pickFolderBtn" class="btn-secondary" data-i18n="changeBtn">選択</button>
           </div>
           <div class="hint" data-i18n="outputParentHint">選んだフォルダの中に「ファイル名_日時」の新規フォルダを作って保存します。未指定ならデスクトップに作成します。</div>
@@ -519,7 +519,7 @@
         maxMbHint: 'Gemini Notebookの上限は200MBです。余裕を持って180MB推奨。',
         outputParentLabel: '出力先フォルダ',
         changeBtn: '選択',
-        outputParentPlaceholder: '未指定（デスクトップに新規フォルダを作成）',
+        outputParentPlaceholder: '未指定（デスクトップ）',
         outputParentHint: '選んだフォルダの中に「ファイル名_日時」の新規フォルダを作って保存します。未指定ならデスクトップに作成します。',
         wordLimitTitle: 'Gemini Notebookの「1ソース50万語」上限も自動回避する（推奨）',
         wordLimitDesc: '200MB未満でも単語数が45万語を超えるテキスト/PDFを自動分割し、取り込み失敗を防ぎます。',
@@ -577,7 +577,7 @@
         maxMbHint: 'Gemini Notebook caps files at 200 MB. 180 MB leaves a safe margin.',
         outputParentLabel: 'Output Folder',
         changeBtn: 'Choose',
-        outputParentPlaceholder: 'Not set (a new folder is created on the Desktop)',
+        outputParentPlaceholder: 'Not set (Desktop)',
         outputParentHint: 'A new "filename_datetime" folder is created inside the chosen folder. If not set, it is created on the Desktop.',
         wordLimitTitle: 'Also enforce Gemini Notebook 500,000-word per-source limit (Recommended)',
         wordLimitDesc: 'Splits text/PDF files exceeding 450,000 estimated words even if under 200 MB.',

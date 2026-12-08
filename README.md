@@ -6,7 +6,7 @@
 
 **[日本語](#日本語) | [English](#english)**
 
-<!-- TODO: スクリーンショット / 操作 GIF をここに追加 (docs/screenshot.png) -->
+<p align="center"><img src="docs/screenshot.png" width="720" alt="Splitter for Gemini Notebook screenshot"></p>
 
 ---
 
