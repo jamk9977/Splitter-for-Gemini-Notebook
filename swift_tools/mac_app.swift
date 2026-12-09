@@ -6,7 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     private var webView: WKWebView!
     private var serverProcess: Process?
     private var serverPort: UInt16 = 0
-    private var pendingOpenFileURL: URL?
+    private var pendingOpenFileURLs: [URL] = []
     private var pageLoaded = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -28,11 +28,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let first = urls.first(where: { $0.isFileURL }) else { return }
+        let files = urls.filter { $0.isFileURL }
+        guard !files.isEmpty else { return }
         if pageLoaded {
-            dispatchLocalFileToWebView(first)
+            dispatchLocalFilesToWebView(files)
         } else {
-            pendingOpenFileURL = first
+            pendingOpenFileURLs.append(contentsOf: files)
         }
     }
 
@@ -338,25 +339,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         let panel = NSOpenPanel()
         panel.canChooseFiles = !chooseDirectories
         panel.canChooseDirectories = chooseDirectories
-        panel.allowsMultipleSelection = false
+        panel.allowsMultipleSelection = !chooseDirectories
         panel.canCreateDirectories = chooseDirectories
         panel.prompt = chooseDirectories ? "選択" : "開く"
         panel.message = chooseDirectories
             ? "分割ファイルの保存先フォルダを選択してください"
-            : "Gemini Notebook 用に分割するファイルを選択してください"
+            : "Gemini Notebook 用に分割するファイルを選択してください（複数可）"
 
         panel.beginSheetModal(for: window) { [weak self] response in
             guard let self = self else { return }
-            if response == .OK, let url = panel.url {
-                let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
-                let sizeBytes = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
-                let sizeMB = (Double(sizeBytes) / (1024.0 * 1024.0) * 100).rounded() / 100.0
+            if response == .OK, chooseDirectories, let url = panel.url {
+                self.sendBridgeCallback(requestId: requestId, payload: ["cancelled": false, "path": url.path])
+            } else if response == .OK, !panel.urls.isEmpty {
                 let payload: [String: Any] = [
                     "cancelled": false,
-                    "path": url.path,
-                    "filename": url.lastPathComponent,
-                    "size_bytes": sizeBytes,
-                    "size_mb": sizeMB
+                    "files": panel.urls.map { self.fileInfo($0) }
                 ]
                 self.sendBridgeCallback(requestId: requestId, payload: payload)
             } else {
@@ -373,19 +370,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         webView.evaluateJavaScript(js, completionHandler: nil)
     }
 
-    private func dispatchLocalFileToWebView(_ url: URL) {
+    private func fileInfo(_ url: URL) -> [String: Any] {
         let attrs = try? FileManager.default.attributesOfItem(atPath: url.path)
         let sizeBytes = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
         let sizeMB = (Double(sizeBytes) / (1024.0 * 1024.0) * 100).rounded() / 100.0
-        let payload: [String: Any] = [
+        return [
             "path": url.path,
             "filename": url.lastPathComponent,
             "size_bytes": sizeBytes,
             "size_mb": sizeMB
         ]
+    }
+
+    private func dispatchLocalFilesToWebView(_ urls: [URL]) {
+        let payload = urls.map { fileInfo($0) }
         guard let data = try? JSONSerialization.data(withJSONObject: payload),
               let jsonStr = String(data: data, encoding: .utf8) else { return }
-        webView.evaluateJavaScript("window.selectLocalFile && window.selectLocalFile(\(jsonStr));", completionHandler: nil)
+        webView.evaluateJavaScript("window.addLocalFiles && window.addLocalFiles(\(jsonStr));", completionHandler: nil)
     }
 
     // MARK: - WKUIDelegate (<input type="file">)
@@ -414,9 +415,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if webView.url?.host == "127.0.0.1" {
             pageLoaded = true
-            if let pending = pendingOpenFileURL {
-                pendingOpenFileURL = nil
-                dispatchLocalFileToWebView(pending)
+            if !pendingOpenFileURLs.isEmpty {
+                let pending = pendingOpenFileURLs
+                pendingOpenFileURLs = []
+                dispatchLocalFilesToWebView(pending)
             }
         }
     }

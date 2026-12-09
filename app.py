@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 
 from splitter.engine import SplitOptions, result_to_dict, sanitize_base_name, split_file
 
@@ -78,9 +78,16 @@ def _make_output_dir(base_name: str, custom_parent: Optional[str] = None) -> Pat
     parent = Path(custom_parent).expanduser() if custom_parent else DEFAULT_OUTPUT_ROOT
     parent.mkdir(parents=True, exist_ok=True)
     stamp = time.strftime("%Y%m%d_%H%M%S")
-    out_dir = parent / f"{base_name}_{stamp}"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    return out_dir
+    # Several files in one batch can share a name and start within the same second:
+    # never reuse a folder, or their parts would overwrite each other.
+    n = 1
+    while True:
+        out_dir = parent / (f"{base_name}_{stamp}" if n == 1 else f"{base_name}_{stamp}_{n}")
+        try:
+            out_dir.mkdir()
+            return out_dir
+        except FileExistsError:
+            n += 1
 
 
 def _run_split_worker(
@@ -140,15 +147,40 @@ def _parse_options(payload: dict) -> SplitOptions:
     )
 
 
-def _pick_macos_path(kind: str) -> Optional[str]:
-    if kind == "file":
-        script = 'POSIX path of (choose file with prompt "Gemini Notebook用に分割するファイルを選択してください")'
-    else:
-        script = 'POSIX path of (choose folder with prompt "分割ファイルの保存先フォルダを選択してください")'
+def _pick_macos_files() -> List[str]:
+    lines = [
+        'set picked to choose file with prompt "Gemini Notebook用に分割するファイルを選択してください（複数可）" with multiple selections allowed',
+        'set out to ""',
+        "repeat with f in picked",
+        "set out to out & POSIX path of f & linefeed",
+        "end repeat",
+        "return out",
+    ]
+    args = ["osascript"]
+    for line in lines:
+        args += ["-e", line]
+    proc = subprocess.run(args, capture_output=True, text=True)
+    if proc.returncode != 0:
+        return []
+    return [p for p in proc.stdout.splitlines() if p.strip()]
+
+
+def _pick_macos_folder() -> Optional[str]:
+    script = 'POSIX path of (choose folder with prompt "分割ファイルの保存先フォルダを選択してください")'
     proc = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
     if proc.returncode != 0:
         return None
     return proc.stdout.strip() or None
+
+
+def _file_info(p: Path) -> dict:
+    size = p.stat().st_size if p.exists() else 0
+    return {
+        "path": str(p),
+        "filename": p.name,
+        "size_bytes": size,
+        "size_mb": round(size / (1024 * 1024), 2),
+    }
 
 
 class SplitterRequestHandler(BaseHTTPRequestHandler):
@@ -275,23 +307,15 @@ class SplitterRequestHandler(BaseHTTPRequestHandler):
         path = parsed.path
 
         if path == "/api/pick-file":
-            picked = _pick_macos_path("file")
-            if not picked:
-                self._send_json(HTTPStatus.OK, {"cancelled": True})
-                return
-            p = Path(picked)
-            size = p.stat().st_size if p.exists() else 0
+            picked = _pick_macos_files()
             self._send_json(HTTPStatus.OK, {
-                "cancelled": False,
-                "path": str(p),
-                "filename": p.name,
-                "size_bytes": size,
-                "size_mb": round(size / (1024 * 1024), 2),
+                "cancelled": not picked,
+                "files": [_file_info(Path(p)) for p in picked],
             })
             return
 
         if path == "/api/pick-folder":
-            picked = _pick_macos_path("folder")
+            picked = _pick_macos_folder()
             self._send_json(HTTPStatus.OK, {
                 "cancelled": picked is None,
                 "path": picked,

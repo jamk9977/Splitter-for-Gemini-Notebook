@@ -39,12 +39,13 @@
    - macOS 15 以降で上記が出ない場合は、一度開こうとしたあと **システム設定 → プライバシーとセキュリティ → 「このまま開く」** を選んでください。
 
 ### 使い方
-- アプリを起動し、ファイルをウィンドウへドラッグ＆ドロップ（または `.app` アイコンへドロップ）。
-- 出力先フォルダを選ばなかった場合は、デスクトップに「ファイル名_日時」の新規フォルダを作って保存します。ZIP でまとめてダウンロードすることもできます。
+- アプリを起動し、ファイルをウィンドウへドラッグ＆ドロップ（または `.app` アイコンへドロップ）。**複数ファイルをまとめて投入でき**、「分割を実行する」で一覧の順に 1 つずつ処理します。
+- 出力先フォルダを選ばなかった場合は、デスクトップにファイルごとに「ファイル名_日時」の新規フォルダを作って保存します。ZIP でまとめてダウンロードすることもできます。
 
 #### コマンドライン（CLI）
 ```bash
 python3 cli.py /path/to/large_file.pdf --max-mb 180
+python3 cli.py a.pdf b.epub c.mp4 -o ~/Desktop/out   # 複数ファイル
 python3 cli.py --help   # すべてのオプション
 ```
 
@@ -103,12 +104,13 @@ A local macOS app that automatically splits large files (over 200 MB) into sourc
    - On macOS 15 or later, if that option doesn't appear, try opening it once, then go to **System Settings → Privacy & Security → Open Anyway**.
 
 ### Usage
-- Launch the app and drop a file onto the window (or onto the app icon).
-- If no output folder is chosen, parts are saved in a new "filename_datetime" folder on the Desktop. You can also download them as a ZIP.
+- Launch the app and drop files onto the window (or onto the app icon). **You can add several files at once**; "Start Splitting" processes them one by one in list order.
+- If no output folder is chosen, each file's parts are saved in its own new "filename_datetime" folder on the Desktop. You can also download them as a ZIP.
 
 #### Command line
 ```bash
 python3 cli.py /path/to/large_file.pdf --max-mb 180
+python3 cli.py a.pdf b.epub c.mp4 -o ~/Desktop/out   # multiple files
 python3 cli.py --help
 ```
 

@@ -172,7 +172,64 @@
       flex-wrap: wrap;
       font-size: 14px;
     }
-    .selected-file.visible { display: flex; }
+    .selected-file.visible { display: block; }
+    .file-list {
+      list-style: none;
+      margin: 0 0 10px;
+      padding: 0;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 2px;
+      border-bottom: 1px solid var(--border);
+    }
+    .file-main { flex: 1; min-width: 0; word-break: break-all; }
+    .file-meta { color: var(--muted); margin-left: 6px; font-size: 13px; }
+    .file-status {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: var(--bg);
+      color: var(--muted);
+    }
+    .file-status.st-running { background: var(--primary); color: #fff; }
+    .file-status.st-done { background: rgba(228, 87, 42, 0.12); color: #b13f17; }
+    .file-status.st-error { background: rgba(239, 68, 68, 0.18); color: #b91c1c; }
+    .file-remove {
+      padding: 0 8px;
+      font-size: 18px;
+      line-height: 1.4;
+      background: transparent;
+      color: var(--muted);
+    }
+    .file-remove:hover { color: var(--err); }
+    .file-list-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .result-block {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+    .result-block-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
 
     .grid-2 {
       display: grid;
@@ -364,21 +421,24 @@
     <section class="card">
       <div id="dropzone" class="dropzone">
         <div class="drop-icon">📄</div>
-        <div class="drop-title" data-i18n="dropTitle">ここにファイルをドラッグ＆ドロップ</div>
-        <div class="drop-sub" data-i18n="dropSub">または下のボタンからファイルを選択（数GBのファイルは「Macから選択」が高速です）</div>
+        <div class="drop-title" data-i18n="dropTitle">ここにファイルをドラッグ＆ドロップ（複数可）</div>
+        <div class="drop-sub" data-i18n="dropSub">または下のボタンからファイルを選択（複数選択可。数GBのファイルは「Macから選択」が高速です）</div>
         <div class="btn-row">
           <button type="button" id="pickLocalBtn" class="btn-primary" data-i18n="pickLocalBtn">Macからファイルを選択（高速・コピーなし）</button>
           <button type="button" id="pickBrowserBtn" class="btn-secondary" data-i18n="pickBrowserBtn">ファイルを選択</button>
         </div>
-        <input id="fileInput" type="file" hidden />
+        <input id="fileInput" type="file" multiple hidden />
       </div>
 
-      <div id="selectedFileBox" class="selected-file">
-        <div>
-          <strong id="selectedName"></strong>
-          <span id="selectedMeta" style="color: var(--muted); margin-left: 8px;"></span>
+      <div id="fileListBox" class="selected-file">
+        <ul id="fileList" class="file-list"></ul>
+        <div class="file-list-footer">
+          <span id="fileCount" class="status-text"></span>
+          <div class="btn-row">
+            <button type="button" id="clearBtn" class="btn-secondary" data-i18n="clearBtn">クリア</button>
+            <button type="button" id="startBtn" class="btn-ok" data-i18n="startBtn">分割を実行する</button>
+          </div>
         </div>
-        <button type="button" id="startBtn" class="btn-ok" data-i18n="startBtn">分割を実行する</button>
       </div>
 
       <p class="formats-note" id="formatsNote" data-i18n-html="formatsNote">
@@ -475,27 +535,10 @@
         <div class="btn-row">
           <button type="button" id="openFinderBtn" class="btn-primary" data-i18n="openFinderBtn">Finderで開く</button>
           <button type="button" id="openNlmBtn" class="btn-secondary" data-i18n="openNlmBtn">Gemini Notebook を開く</button>
-          <a id="downloadZipBtn" class="btn btn-secondary" href="#" data-i18n="downloadZipBtn">ZIPで一括保存</a>
         </div>
       </div>
 
-      <div id="warningsBox"></div>
-
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th data-i18n="thFile">ソースファイル名</th>
-              <th data-i18n="thSize">サイズ</th>
-              <th data-i18n="thDetail">範囲・内容</th>
-              <th data-i18n="thWords">推定語数</th>
-              <th data-i18n="thSave">保存</th>
-            </tr>
-          </thead>
-          <tbody id="partsBody"></tbody>
-        </table>
-      </div>
+      <div id="resultsList"></div>
     </section>
   </div>
 
@@ -508,11 +551,20 @@
         pillLocal: '完全ローカル処理',
         title: 'Splitter for Gemini Notebook',
         subtitle: '200MBを超えるPDF・テキスト・Word・EPUB・音声・動画を、Gemini Notebookにそのままアップロードできる有効なソースファイル群に自動分割します。',
-        dropTitle: 'ここにファイルをドラッグ＆ドロップ',
-        dropSub: 'または下のボタンからファイルを選択（数GBのファイルは「Macから選択」が高速です）',
+        dropTitle: 'ここにファイルをドラッグ＆ドロップ（複数可）',
+        dropSub: 'または下のボタンからファイルを選択（複数選択可。数GBのファイルは「Macから選択」が高速です）',
         pickLocalBtn: 'Macからファイルを選択（高速・コピーなし）',
         pickBrowserBtn: '別の方法で選択',
         startBtn: '分割を実行する',
+        clearBtn: 'クリア',
+        fileCountFmt: (n) => `${n} 個のファイル`,
+        stPending: '待機中',
+        stRunning: '処理中',
+        stDoneFmt: (n) => `完了 · ${n} 個`,
+        stError: 'エラー',
+        removeTitle: '一覧から外す',
+        batchProgressFmt: (i, n, name) => `(${i}/${n}) ${name}`,
+        batchSummaryFmt: (ok, err) => err ? `${ok} 件完了・${err} 件エラー` : `${ok} 件のファイルを分割しました`,
         formatsNote: '対応形式: <strong>PDF</strong> (.pdf) / <strong>テキスト</strong> (.txt, .md, .csv, .tsv, .json, .log 等) / <strong>文書</strong> (.docx, .epub) / <strong>音声・動画</strong> (.mp3, .m4a, .wav, .mp4, .mov)',
         maxMbLabel: '1ファイルあたりの上限サイズ (MB)',
         chip180: '180 MB (推奨)',
@@ -566,11 +618,20 @@
         pillLocal: '100% Local Processing',
         title: 'Splitter for Gemini Notebook',
         subtitle: 'Automatically split oversized PDF, text, Word, EPUB, audio, and video files into valid sources under Gemini Notebook limits.',
-        dropTitle: 'Drag & drop a file here',
-        dropSub: 'Or choose a file below ("Choose from Mac" skips copying for multi-GB files)',
+        dropTitle: 'Drag & drop files here (multiple OK)',
+        dropSub: 'Or choose files below (multiple selection OK; "Choose from Mac" skips copying for multi-GB files)',
         pickLocalBtn: 'Choose from Mac (Fast · Zero-Copy)',
         pickBrowserBtn: 'Standard File Picker',
         startBtn: 'Start Splitting',
+        clearBtn: 'Clear',
+        fileCountFmt: (n) => `${n} file(s)`,
+        stPending: 'Waiting',
+        stRunning: 'Processing',
+        stDoneFmt: (n) => `Done · ${n} part(s)`,
+        stError: 'Error',
+        removeTitle: 'Remove from list',
+        batchProgressFmt: (i, n, name) => `(${i}/${n}) ${name}`,
+        batchSummaryFmt: (ok, err) => err ? `${ok} done · ${err} failed` : `Split ${ok} file(s)`,
         formatsNote: 'Supported: <strong>PDF</strong> (.pdf) / <strong>Text</strong> (.txt, .md, .csv, .tsv, .json, .log, etc.) / <strong>Docs</strong> (.docx, .epub) / <strong>Audio & Video</strong> (.mp3, .m4a, .wav, .mp4, .mov)',
         maxMbLabel: 'Max Size per Output File (MB)',
         chip180: '180 MB (Recommended)',
@@ -626,13 +687,9 @@
     }
 
     const state = {
-      mode: null, // 'local' | 'browser'
-      localPath: null,
-      browserFile: null,
-      currentJobId: null,
-      currentOutputDir: null,
-      lastResult: null,
-      pollTimer: null,
+      items: [], // { id, kind: 'local'|'browser', path, file, name, size, status, jobId, result, error }
+      running: false,
+      nextId: 1,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -656,13 +713,8 @@
         el.innerHTML = t(el.dataset.i18nHtml);
       });
 
-      if (state.mode === 'local' && state.localPath) {
-        const sizeText = $('selectedMeta').dataset.sizeText || '';
-        $('selectedMeta').textContent = `(${sizeText} · ${t('localDirectTag')})`;
-      }
-      if (state.lastResult) {
-        renderResult(state.lastResult);
-      }
+      renderFileList();
+      renderResults();
     }
 
     document.querySelectorAll('.lang-btn').forEach((btn) => {
@@ -711,27 +763,79 @@
       return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
     }
 
-    function selectLocalFile(info) {
-      state.mode = 'local';
-      state.localPath = info.path;
-      state.browserFile = null;
-      const sizeText = formatMB(info.size_bytes);
-      $('selectedName').textContent = info.filename;
-      $('selectedMeta').dataset.sizeText = sizeText;
-      $('selectedMeta').textContent = `(${sizeText} · ${t('localDirectTag')})`;
-      $('selectedFileBox').classList.add('visible');
-      hideError();
-    }
-    window.selectLocalFile = selectLocalFile;
+    // ---- File list ----
 
-    function selectBrowserFile(file) {
-      state.mode = 'browser';
-      state.browserFile = file;
-      state.localPath = null;
-      $('selectedName').textContent = file.name;
-      $('selectedMeta').textContent = `(${formatMB(file.size)})`;
-      $('selectedFileBox').classList.add('visible');
+    function addItem(item) {
+      const dup = state.items.some((it) =>
+        it.status !== 'done' && it.kind === item.kind && (
+          item.kind === 'local'
+            ? it.path === item.path
+            : it.name === item.name && it.size === item.size && it.file.lastModified === item.file.lastModified
+        ));
+      if (dup) return;
+      state.items.push({ id: state.nextId++, status: 'pending', jobId: null, result: null, error: null, ...item });
+    }
+
+    function addLocalFiles(list) {
+      (list || []).forEach((info) => {
+        if (info && info.path) {
+          addItem({ kind: 'local', path: info.path, file: null, name: info.filename, size: info.size_bytes || 0 });
+        }
+      });
       hideError();
+      renderFileList();
+    }
+    window.addLocalFiles = addLocalFiles;
+
+    function addBrowserFiles(files) {
+      Array.from(files || []).forEach((file) => {
+        addItem({ kind: 'browser', path: null, file, name: file.name, size: file.size });
+      });
+      hideError();
+      renderFileList();
+    }
+
+    function removeItem(id) {
+      state.items = state.items.filter((it) => it.id !== id);
+      renderFileList();
+      renderResults();
+    }
+
+    function statusLabel(item) {
+      if (item.status === 'running') return t('stRunning');
+      if (item.status === 'done') return t('stDoneFmt', item.result.total_parts);
+      if (item.status === 'error') return t('stError');
+      return t('stPending');
+    }
+
+    function renderFileList() {
+      const ul = $('fileList');
+      if (!ul) return;
+      ul.innerHTML = '';
+      state.items.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = 'file-item';
+        const tag = item.kind === 'local' ? ` · ${t('localDirectTag')}` : '';
+        li.innerHTML = `
+          <div class="file-main"><strong>${escapeHtml(item.name)}</strong><span class="file-meta">(${formatMB(item.size)}${escapeHtml(tag)})</span></div>
+          <span class="file-status st-${item.status}">${escapeHtml(statusLabel(item))}</span>
+        `;
+        if (item.error) li.querySelector('.file-status').title = item.error;
+        if (!state.running) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'file-remove';
+          btn.textContent = '×';
+          btn.title = t('removeTitle');
+          btn.addEventListener('click', (e) => { e.stopPropagation(); removeItem(item.id); });
+          li.appendChild(btn);
+        }
+        ul.appendChild(li);
+      });
+      $('fileListBox').classList.toggle('visible', state.items.length > 0);
+      $('fileCount').textContent = t('fileCountFmt', state.items.length);
+      $('startBtn').disabled = state.running || !state.items.some((it) => it.status !== 'done');
+      $('clearBtn').disabled = state.running;
     }
 
     $('pickLocalBtn').addEventListener('click', async (e) => {
@@ -742,8 +846,8 @@
         const data = nativePromise
           ? await nativePromise
           : await (await fetch('/api/pick-file', { method: 'POST' })).json();
-        if (data && !data.cancelled && data.path) {
-          selectLocalFile(data);
+        if (data && !data.cancelled && data.files) {
+          addLocalFiles(data.files);
         }
       } catch (err) {
         showError(t('pickErr', err.message));
@@ -759,9 +863,8 @@
 
     $('dropzone').addEventListener('click', () => $('fileInput').click());
     $('fileInput').addEventListener('change', (e) => {
-      if (e.target.files && e.target.files[0]) {
-        selectBrowserFile(e.target.files[0]);
-      }
+      addBrowserFiles(e.target.files);
+      e.target.value = ''; // allow picking the same file again later
     });
 
     // Prevent WKWebView from navigating if a file is dropped outside #dropzone
@@ -769,9 +872,7 @@
     window.addEventListener('drop', (e) => {
       e.preventDefault();
       $('dropzone').classList.remove('dragover');
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
-        selectBrowserFile(e.dataTransfer.files[0]);
-      }
+      if (e.dataTransfer) addBrowserFiles(e.dataTransfer.files);
     });
 
     $('dropzone').addEventListener('dragover', (e) => {
@@ -785,9 +886,16 @@
       e.preventDefault();
       e.stopPropagation();
       $('dropzone').classList.remove('dragover');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        selectBrowserFile(e.dataTransfer.files[0]);
-      }
+      if (e.dataTransfer) addBrowserFiles(e.dataTransfer.files);
+    });
+
+    $('clearBtn').addEventListener('click', () => {
+      if (state.running) return;
+      state.items = [];
+      hideError();
+      $('progressCard').classList.remove('visible');
+      renderFileList();
+      renderResults();
     });
 
     $('pickFolderBtn').addEventListener('click', async () => {
@@ -828,38 +936,66 @@
       $('progressMsg').textContent = msg;
     }
 
-    $('startBtn').addEventListener('click', async () => {
-      if (!state.mode) return;
+    // ---- Batch run: files are split one at a time, in list order ----
+
+    $('startBtn').addEventListener('click', runBatch);
+
+    async function runBatch() {
+      const targets = state.items.filter((it) => it.status !== 'done');
+      if (state.running || !targets.length) return;
+      state.running = true;
       hideError();
-      $('resultsCard').classList.remove('visible');
-      $('startBtn').disabled = true;
-      setProgress(0.02, t('starting'));
-
+      renderFileList();
       const opts = getOptions();
+      const finished = [];
 
-      try {
-        if (state.mode === 'local') {
-          const res = await fetch('/api/split-local', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: state.localPath, ...opts }),
-          });
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.error || t('startFail'));
-          startPolling(data.job_id);
-        } else {
-          const file = state.browserFile;
-          const job = await uploadFileStreaming(file, opts);
-          startPolling(job.job_id);
+      for (let i = 0; i < targets.length; i++) {
+        const item = targets[i];
+        if (!state.items.includes(item)) continue;
+        item.status = 'running';
+        item.error = null;
+        renderFileList();
+
+        const label = t('batchProgressFmt', i + 1, targets.length, item.name);
+        const report = (p, msg) => setProgress((i + p) / targets.length, `${label} — ${msg}`);
+        report(0.02, t('starting'));
+
+        try {
+          let job;
+          let uploadShare = 0;
+          if (item.kind === 'local') {
+            const res = await fetch('/api/split-local', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: item.path, ...opts }),
+            });
+            job = await res.json();
+            if (!res.ok) throw new Error(job.error || t('startFail'));
+          } else {
+            uploadShare = 0.35;
+            job = await uploadFileStreaming(item.file, opts, (p, msg) => report(p * uploadShare, msg));
+          }
+          item.jobId = job.job_id;
+          item.result = await pollJob(job.job_id, (p, msg) =>
+            report(uploadShare + p * (1 - uploadShare), msg || t('splitting')));
+          item.status = 'done';
+          finished.push(item);
+        } catch (err) {
+          item.status = 'error';
+          item.error = err.message;
         }
-      } catch (err) {
-        $('startBtn').disabled = false;
-        $('progressCard').classList.remove('visible');
-        showError(err.message);
+        renderFileList();
+        renderResults();
       }
-    });
 
-    function uploadFileStreaming(file, opts) {
+      state.running = false;
+      setProgress(1.0, t('completedMsg'));
+      renderFileList();
+      renderResults();
+      if (finished.length) runAfterSplitActions(finished);
+    }
+
+    function uploadFileStreaming(file, opts, onProgress) {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open('PUT', '/api/split-upload');
@@ -868,8 +1004,7 @@
 
         xhr.upload.onprogress = (e) => {
           if (e.lengthComputable) {
-            const ratio = (e.loaded / e.total) * 0.35;
-            setProgress(ratio, t('uploadingFmt', formatMB(e.loaded), formatMB(e.total)));
+            onProgress(e.loaded / e.total, t('uploadingFmt', formatMB(e.loaded), formatMB(e.total)));
           }
         };
         xhr.onload = () => {
@@ -889,98 +1024,142 @@
       });
     }
 
-    function startPolling(jobId) {
-      state.currentJobId = jobId;
-      if (state.pollTimer) clearInterval(state.pollTimer);
-      state.pollTimer = setInterval(async () => {
-        try {
-          const res = await fetch(`/api/jobs/${jobId}`);
-          const job = await res.json();
-          if (job.status === 'running' || job.status === 'queued' || job.status === 'uploading') {
-            const scaled = state.mode === 'browser' ? 0.35 + job.progress * 0.65 : job.progress;
-            setProgress(scaled, job.message || t('splitting'));
-          } else if (job.status === 'completed') {
-            clearInterval(state.pollTimer);
-            setProgress(1.0, t('completedMsg'));
-            $('startBtn').disabled = false;
-            state.lastResult = job.result;
-            renderResult(job.result);
-            runAfterSplitActions();
-          } else if (job.status === 'error') {
-            clearInterval(state.pollTimer);
-            $('startBtn').disabled = false;
-            $('progressCard').classList.remove('visible');
-            showError(job.error || t('splitErr'));
+    function pollJob(jobId, onProgress) {
+      return new Promise((resolve, reject) => {
+        const timer = setInterval(async () => {
+          try {
+            const res = await fetch(`/api/jobs/${jobId}`);
+            const job = await res.json();
+            if (!res.ok) throw new Error(job.error || res.statusText);
+            if (job.status === 'completed') {
+              clearInterval(timer);
+              resolve(job.result);
+            } else if (job.status === 'error') {
+              clearInterval(timer);
+              reject(new Error(job.error || t('splitErr')));
+            } else {
+              onProgress(job.progress, job.message);
+            }
+          } catch (err) {
+            clearInterval(timer);
+            reject(new Error(t('pollErr', err.message)));
           }
-        } catch (err) {
-          clearInterval(state.pollTimer);
-          $('startBtn').disabled = false;
-          showError(t('pollErr', err.message));
-        }
-      }, 450);
+        }, 450);
+      });
     }
 
-    function renderResult(result) {
-      state.currentOutputDir = result.output_dir;
-      $('resultsCard').classList.add('visible');
-      $('resultSummary').textContent = t(
-        'summaryFmt',
-        result.original_filename,
-        result.original_size_mb,
-        result.category,
-        result.total_parts
-      );
+    // ---- Results ----
 
-      $('downloadZipBtn').href = `/api/download-zip/${state.currentJobId}`;
+    function renderResults() {
+      const shown = state.items.filter((it) => it.status === 'done' || it.status === 'error');
+      $('resultsCard').classList.toggle('visible', shown.length > 0);
+      const box = $('resultsList');
+      box.innerHTML = '';
+      if (!shown.length) return;
 
-      const warnBox = $('warningsBox');
-      warnBox.innerHTML = '';
+      const ok = shown.filter((it) => it.status === 'done').length;
+      $('resultSummary').textContent = t('batchSummaryFmt', ok, shown.length - ok);
+      $('openFinderBtn').disabled = ok === 0;
+      shown.forEach((item) => box.appendChild(buildResultBlock(item)));
+    }
+
+    function buildResultBlock(item) {
+      const block = document.createElement('div');
+      block.className = 'result-block';
+
+      if (item.status === 'error') {
+        block.innerHTML = `<div class="alert alert-err" style="margin:0;"><strong>${escapeHtml(item.name)}</strong><br />${escapeHtml(item.error || t('splitErr'))}</div>`;
+        return block;
+      }
+
+      const result = item.result;
+      const head = document.createElement('div');
+      head.className = 'result-block-head';
+      head.innerHTML = `
+        <strong style="word-break:break-all;">${escapeHtml(t('summaryFmt', result.original_filename, result.original_size_mb, result.category, result.total_parts))}</strong>
+        <div class="btn-row">
+          <button type="button" class="btn-secondary btn-sm" data-act="finder">${escapeHtml(t('openFinderBtn'))}</button>
+          <a class="btn btn-secondary btn-sm" href="/api/download-zip/${item.jobId}">${escapeHtml(t('downloadZipBtn'))}</a>
+        </div>
+      `;
+      head.querySelector('[data-act="finder"]').addEventListener('click', () => openFolder(result.output_dir));
+      block.appendChild(head);
+
       (result.warnings || []).forEach((w) => {
         const div = document.createElement('div');
         div.className = 'alert alert-warn';
         div.textContent = '⚠️ ' + w;
-        warnBox.appendChild(div);
+        block.appendChild(div);
       });
 
-      const tbody = $('partsBody');
-      tbody.innerHTML = '';
-      result.parts.forEach((p, idx) => {
-        const tr = document.createElement('tr');
+      const rows = result.parts.map((p, idx) => {
         const badge = p.under_200mb
           ? `<span class="tag-ok">${p.size_mb} MB (${t('okTag')})</span>`
           : `<span class="tag-warn">${p.size_mb} MB (${t('overTag')})</span>`;
         const wordsText = p.estimated_words > 0 ? p.estimated_words.toLocaleString() + t('wordsUnit') : '-';
-        const dlUrl = `/api/download/${state.currentJobId}/${encodeURIComponent(p.filename)}`;
-        tr.innerHTML = `
-          <td>${idx + 1}</td>
-          <td style="font-weight:600; word-break:break-all;">${escapeHtml(p.filename)}</td>
-          <td>${badge}</td>
-          <td style="color:var(--muted);">${escapeHtml(p.detail)}</td>
-          <td style="color:var(--muted);">${wordsText}</td>
-          <td><a class="btn btn-secondary" style="padding:5px 10px; font-size:12px;" href="${dlUrl}">${escapeHtml(t('saveBtn'))}</a></td>
-        `;
-        tbody.appendChild(tr);
-      });
+        const dlUrl = `/api/download/${item.jobId}/${encodeURIComponent(p.filename)}`;
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td style="font-weight:600; word-break:break-all;">${escapeHtml(p.filename)}</td>
+            <td>${badge}</td>
+            <td style="color:var(--muted);">${escapeHtml(p.detail)}</td>
+            <td style="color:var(--muted);">${wordsText}</td>
+            <td><a class="btn btn-secondary btn-sm" href="${dlUrl}">${escapeHtml(t('saveBtn'))}</a></td>
+          </tr>`;
+      }).join('');
+
+      const wrap = document.createElement('div');
+      wrap.style.overflowX = 'auto';
+      wrap.innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${escapeHtml(t('thFile'))}</th>
+              <th>${escapeHtml(t('thSize'))}</th>
+              <th>${escapeHtml(t('thDetail'))}</th>
+              <th>${escapeHtml(t('thWords'))}</th>
+              <th>${escapeHtml(t('thSave'))}</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+      block.appendChild(wrap);
+      return block;
     }
 
-    async function openOutputFolder() {
-      if (!state.currentOutputDir) return;
+    async function openFolder(path) {
+      if (!path) return;
       await fetch('/api/open-finder', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: state.currentOutputDir }),
+        body: JSON.stringify({ path }),
       });
+    }
+
+    // One output folder -> open it. Several -> open the folder that contains them
+    // (one Finder window instead of one per file).
+    function outputFolderFor(items) {
+      const dirs = [...new Set(items.map((it) => it.result.output_dir))];
+      if (dirs.length === 1) return dirs[0];
+      return dirs[0].replace(/\/[^/]+\/?$/, '') || dirs[0];
+    }
+
+    async function openOutputFolder() {
+      const done = state.items.filter((it) => it.status === 'done');
+      if (done.length) await openFolder(outputFolderFor(done));
     }
 
     async function openGeminiNotebook() {
       await fetch('/api/open-notebook', { method: 'POST' });
     }
 
-    async function runAfterSplitActions() {
+    async function runAfterSplitActions(finished) {
       try {
         // Gemini Notebook first, then the folder (the browser may still come to the front).
         if ($('autoOpenNlm').checked) await openGeminiNotebook();
-        if ($('autoOpenFinder').checked) await openOutputFolder();
+        if ($('autoOpenFinder').checked) await openFolder(outputFolderFor(finished));
       } catch (_) {}
     }
 
