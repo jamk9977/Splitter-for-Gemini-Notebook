@@ -6,7 +6,11 @@
 
 **[日本語](#日本語) | [English](#english)**
 
-<p align="center"><img src="docs/screenshot.png" width="720" alt="Splitter for Gemini Notebook screenshot"></p>
+<p align="center">
+  <img src="docs/screenshot.png" width="720" alt="Splitter for Gemini Notebook: several files queued for splitting">
+  <br><br>
+  <img src="docs/screenshot-results.png" width="720" alt="Splitter for Gemini Notebook: results for each file">
+</p>
 
 ---
 
