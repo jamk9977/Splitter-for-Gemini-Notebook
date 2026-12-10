@@ -16,7 +16,9 @@
 
 ## 日本語
 
-200MB を超える大容量ファイルを、**Gemini Notebook（旧 NotebookLM）** にそのままアップロードできるソースファイル群（各 200MB 以下・50 万語以下）へ自動で分割・変換する、Mac 用のローカルアプリです。
+200MB を超える、または 50 万語を超えるファイルを、**Gemini Notebook（旧 NotebookLM）** にそのままアップロードできるソースファイル群（各 200MB 以下・50 万語以下）へ自動で分割・変換する、Mac 用のローカルアプリです。
+
+> **200MB 未満でも要注意**: 文字の多い PDF などは、数十 MB でも 50 万語を超えて Gemini Notebook に追加できないことがあります。そのようなファイルもこのアプリで分割できます。
 
 ### 主な特徴
 - **独立した Mac アプリ**: ターミナルやブラウザを開かず、専用ウィンドウで操作できます（日本語 / 英語 UI 切り替え対応）。Apple Silicon・Intel 両対応。
@@ -81,7 +83,9 @@ Copyright (C) 2026 jamk9977
 
 ## English
 
-A local macOS app that automatically splits large files (over 200 MB) into source files that **Gemini Notebook (formerly NotebookLM)** accepts — each under 200 MB and 500,000 words.
+A local macOS app that automatically splits files over 200 MB or 500,000 words into source files that **Gemini Notebook (formerly NotebookLM)** accepts — each under 200 MB and 500,000 words.
+
+> **Small files can hit the limit too**: a text-heavy PDF of only a few dozen MB can exceed 500,000 words and be rejected by Gemini Notebook. This app splits those as well.
 
 ### Features
 - **Standalone Mac app**: no terminal or browser needed. Japanese / English UI. Runs natively on Apple Silicon and Intel.

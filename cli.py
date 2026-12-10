@@ -12,7 +12,7 @@ from splitter.engine import SplitOptions, split_file
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="200MBを超えるファイルをGemini Notebook用のソースファイル群に分割します。"
+        description="200MBまたは50万語を超えるファイルをGemini Notebook用のソースファイル群に分割します。"
     )
     parser.add_argument("input_files", nargs="+", metavar="input_file", help="分割したいファイルのパス (複数指定可)")
     parser.add_argument(

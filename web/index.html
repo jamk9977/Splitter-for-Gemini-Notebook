@@ -236,7 +236,7 @@
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 16px;
     }
-    label.field-label {
+    .field-label {
       display: block;
       font-size: 13px;
       font-weight: 600;
@@ -275,6 +275,17 @@
     .chip.active, .chip:hover {
       border-color: var(--accent);
       color: var(--accent);
+    }
+    .criteria-lead {
+      font-size: 12.5px;
+      color: var(--text);
+      margin: -2px 0 10px;
+    }
+    .criteria-item + .criteria-item {
+      margin-top: 14px;
+    }
+    .criteria-item .field-label {
+      font-weight: 500;
     }
     .toggles {
       display: grid;
@@ -414,7 +425,7 @@
       </div>
       <h1 data-i18n="title">Splitter for Gemini Notebook</h1>
       <p class="subtitle" data-i18n="subtitle">
-        200MBを超えるPDF・テキスト・Word・EPUB・音声・動画を、Gemini Notebookにそのままアップロードできる有効なソースファイル群に自動分割します。
+        200MBを超える、または50万語を超えるPDF・テキスト・Word・EPUB・音声・動画を、Gemini Notebookにそのままアップロードできる有効なソースファイル群に自動分割します。200MB未満でも文章量の多いファイルは対象です。
       </p>
     </header>
 
@@ -449,7 +460,10 @@
     <section class="card">
       <div class="grid-2">
         <div>
-          <label class="field-label" for="maxMb" data-i18n="maxMbLabel">1ファイルあたりの上限サイズ (MB)</label>
+          <div class="field-label" data-i18n="criteriaTitle">分割の基準</div>
+          <p class="criteria-lead" data-i18n="criteriaLead">サイズと語数を別々にチェックし、どちらか一方でも上限を超えたら分割します。</p>
+          <div class="criteria-item">
+          <label class="field-label" for="maxMb" data-i18n="maxMbLabel">① サイズ: 1ファイルあたりの上限 (MB)</label>
           <input id="maxMb" type="number" min="5" max="195" step="1" value="180" />
           <div class="chips">
             <span class="chip" data-mb="100">100 MB</span>
@@ -458,6 +472,16 @@
             <span class="chip" data-mb="195">195 MB</span>
           </div>
           <div class="hint" data-i18n="maxMbHint">Gemini Notebookの上限は200MBです。余裕を持って180MB推奨。</div>
+          </div>
+          <div class="criteria-item">
+            <label class="toggle-item">
+              <input id="enforceWordLimit" type="checkbox" checked />
+              <span>
+                <span class="field-label" data-i18n="wordLimitTitle">② 語数: 1ファイルあたり45万語まで（推奨）</span>
+                <span class="hint" style="display:block; margin-top:0;" data-i18n="wordLimitDesc">Gemini Notebookの上限は1ソース50万語です。文字の多いPDFなどは、数十MBでもこちらの上限に引っかかります。</span>
+              </span>
+            </label>
+          </div>
         </div>
 
         <div>
@@ -471,13 +495,6 @@
       </div>
 
       <div class="toggles">
-        <label class="toggle-item">
-          <input id="enforceWordLimit" type="checkbox" checked />
-          <span>
-            <strong data-i18n="wordLimitTitle">Gemini Notebookの「1ソース50万語」上限も自動回避する（推奨）</strong><br />
-            <span style="color: var(--muted); font-size: 12px;" data-i18n="wordLimitDesc">200MB未満でも単語数が45万語を超えるテキスト/PDFを自動分割し、取り込み失敗を防ぎます。</span>
-          </span>
-        </label>
         <label class="toggle-item">
           <input id="convertForNlm" type="checkbox" checked />
           <span>
@@ -550,7 +567,7 @@
         pillLimits: '200MB / 50万語 上限対応',
         pillLocal: '完全ローカル処理',
         title: 'Splitter for Gemini Notebook',
-        subtitle: '200MBを超えるPDF・テキスト・Word・EPUB・音声・動画を、Gemini Notebookにそのままアップロードできる有効なソースファイル群に自動分割します。',
+        subtitle: '200MBを超える、または50万語を超えるPDF・テキスト・Word・EPUB・音声・動画を、Gemini Notebookにそのままアップロードできる有効なソースファイル群に自動分割します。200MB未満でも文章量の多いファイルは対象です。',
         dropTitle: 'ここにファイルをドラッグ＆ドロップ（複数可）',
         dropSub: 'または下のボタンからファイルを選択（複数選択可。数GBのファイルは「Macから選択」が高速です）',
         pickLocalBtn: 'Macからファイルを選択（高速・コピーなし）',
@@ -566,15 +583,17 @@
         batchProgressFmt: (i, n, name) => `(${i}/${n}) ${name}`,
         batchSummaryFmt: (ok, err) => err ? `${ok} 件完了・${err} 件エラー` : `${ok} 件のファイルを分割しました`,
         formatsNote: '対応形式: <strong>PDF</strong> (.pdf) / <strong>テキスト</strong> (.txt, .md, .csv, .tsv, .json, .log 等) / <strong>文書</strong> (.docx, .epub) / <strong>音声・動画</strong> (.mp3, .m4a, .wav, .mp4, .mov)',
-        maxMbLabel: '1ファイルあたりの上限サイズ (MB)',
+        criteriaTitle: '分割の基準',
+        criteriaLead: 'サイズと語数を別々にチェックし、どちらか一方でも上限を超えたら分割します。',
+        maxMbLabel: '① サイズ: 1ファイルあたりの上限 (MB)',
         chip180: '180 MB (推奨)',
         maxMbHint: 'Gemini Notebookの上限は200MBです。余裕を持って180MB推奨。',
         outputParentLabel: '出力先フォルダ',
         changeBtn: '選択',
         outputParentPlaceholder: '未指定（デスクトップ）',
         outputParentHint: '選んだフォルダの中に「ファイル名_日時」の新規フォルダを作って保存します。未指定ならデスクトップに作成します。',
-        wordLimitTitle: 'Gemini Notebookの「1ソース50万語」上限も自動回避する（推奨）',
-        wordLimitDesc: '200MB未満でも単語数が45万語を超えるテキスト/PDFを自動分割し、取り込み失敗を防ぎます。',
+        wordLimitTitle: '② 語数: 1ファイルあたり45万語まで（推奨）',
+        wordLimitDesc: 'Gemini Notebookの上限は1ソース50万語です。文字の多いPDFなどは、数十MBでもこちらの上限に引っかかります。',
         convertTitle: 'Gemini Notebook対応形式へ自動変換する（推奨）',
         convertDesc: '.csv / .json / .log → .txt、.docx / .epub → .md、動画(.mp4等) → .m4a音声 に変換して分割します。',
         csvHeaderTitle: 'CSV/TSVの先頭ヘッダ行をすべての分割ファイルに含める',
@@ -617,7 +636,7 @@
         pillLimits: '200MB / 500k Words Safe',
         pillLocal: '100% Local Processing',
         title: 'Splitter for Gemini Notebook',
-        subtitle: 'Automatically split oversized PDF, text, Word, EPUB, audio, and video files into valid sources under Gemini Notebook limits.',
+        subtitle: 'Automatically split PDF, text, Word, EPUB, audio, and video files that exceed 200 MB or 500,000 words into valid Gemini Notebook sources. Text-heavy files under 200 MB can still need splitting.',
         dropTitle: 'Drag & drop files here (multiple OK)',
         dropSub: 'Or choose files below (multiple selection OK; "Choose from Mac" skips copying for multi-GB files)',
         pickLocalBtn: 'Choose from Mac (Fast · Zero-Copy)',
@@ -633,15 +652,17 @@
         batchProgressFmt: (i, n, name) => `(${i}/${n}) ${name}`,
         batchSummaryFmt: (ok, err) => err ? `${ok} done · ${err} failed` : `Split ${ok} file(s)`,
         formatsNote: 'Supported: <strong>PDF</strong> (.pdf) / <strong>Text</strong> (.txt, .md, .csv, .tsv, .json, .log, etc.) / <strong>Docs</strong> (.docx, .epub) / <strong>Audio & Video</strong> (.mp3, .m4a, .wav, .mp4, .mov)',
-        maxMbLabel: 'Max Size per Output File (MB)',
+        criteriaTitle: 'Split criteria',
+        criteriaLead: 'Size and word count are checked separately. A file is split as soon as either limit is exceeded.',
+        maxMbLabel: '① Size: max per output file (MB)',
         chip180: '180 MB (Recommended)',
         maxMbHint: 'Gemini Notebook caps files at 200 MB. 180 MB leaves a safe margin.',
         outputParentLabel: 'Output Folder',
         changeBtn: 'Choose',
         outputParentPlaceholder: 'Not set (Desktop)',
         outputParentHint: 'A new "filename_datetime" folder is created inside the chosen folder. If not set, it is created on the Desktop.',
-        wordLimitTitle: 'Also enforce Gemini Notebook 500,000-word per-source limit (Recommended)',
-        wordLimitDesc: 'Splits text/PDF files exceeding 450,000 estimated words even if under 200 MB.',
+        wordLimitTitle: '② Words: up to 450,000 per output file (Recommended)',
+        wordLimitDesc: 'Gemini Notebook caps each source at 500,000 words. Text-heavy PDFs can hit this limit at just a few dozen MB.',
         convertTitle: 'Convert to Gemini Notebook-compatible formats (Recommended)',
         convertDesc: 'Converts .csv/.json/.log to .txt, .docx/.epub to .md, and video (.mp4, etc.) to .m4a audio.',
         csvHeaderTitle: 'Include CSV/TSV header row in every split file',
